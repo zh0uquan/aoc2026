@@ -17,10 +17,17 @@ fn solve(input: &str) -> u64 {
     ranked.sort_unstable_by(|a, b| b.1.cmp(&a.1));
     assert!(ranked.len() >= TOP, "need at least {TOP} distinct IDs");
     // A tie for the last place in the top would make the answer ambiguous.
-    assert!(ranked.len() == TOP || ranked[TOP - 1].1 > ranked[TOP].1, "tie for place {TOP}");
+    assert!(
+        ranked.len() == TOP || ranked[TOP - 1].1 > ranked[TOP].1,
+        "tie for place {TOP}"
+    );
 
     // Release builds wrap on overflow, so check it here instead of returning a wrong answer.
-    ranked[..TOP].iter().map(|&(id, _)| id).try_fold(1, u64::checked_mul).expect("answer overflows u64")
+    ranked[..TOP]
+        .iter()
+        .map(|&(id, _)| id)
+        .try_fold(1, u64::checked_mul)
+        .expect("answer overflows u64")
 }
 
 fn main() {
@@ -35,7 +42,8 @@ mod tests {
 
     #[test]
     fn example() {
-        let input = "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76\n";
+        let input =
+            "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76\n";
         assert_eq!(solve(input), 186276);
     }
 
