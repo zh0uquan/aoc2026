@@ -15,7 +15,8 @@ fn solve(input: &str) -> u64 {
     // A tie between 3rd and 4th place would make the answer ambiguous.
     assert!(ranked.len() == 3 || ranked[2].1 > ranked[3].1, "tie for third place");
 
-    ranked[..3].iter().map(|&(id, _)| id).product()
+    // Release builds wrap on overflow, so check it here instead of returning a wrong answer.
+    ranked[..3].iter().map(|&(id, _)| id).try_fold(1, u64::checked_mul).expect("answer overflows u64")
 }
 
 fn main() {
@@ -60,5 +61,11 @@ mod tests {
     #[should_panic(expected = "bad ID")]
     fn non_numeric_id_is_rejected() {
         solve("57\nabc\n");
+    }
+
+    #[test]
+    #[should_panic(expected = "overflow")]
+    fn answer_too_big_for_u64_is_rejected() {
+        solve("4294967296\n4294967296\n4294967296\n4294967297\n4294967297\n4294967298\n");
     }
 }
