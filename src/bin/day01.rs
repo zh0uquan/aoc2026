@@ -33,4 +33,32 @@ mod tests {
         let input = "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76\n";
         assert_eq!(solve(input), 186276);
     }
+
+    #[test]
+    fn exactly_three_distinct_ids() {
+        assert_eq!(solve("2\n3\n3\n5\n5\n5\n"), 30);
+    }
+
+    #[test]
+    fn blank_lines_crlf_and_spaces_are_ignored() {
+        assert_eq!(solve("\n 5 \r\n5\r\n\n7\n7\n7\n9\n"), 315);
+    }
+
+    #[test]
+    #[should_panic(expected = "tie for")]
+    fn tie_for_third_place_is_rejected() {
+        solve("1\n1\n1\n2\n2\n3\n4\n");
+    }
+
+    #[test]
+    #[should_panic(expected = "need at least")]
+    fn fewer_than_three_distinct_ids_is_rejected() {
+        solve("1\n2\n2\n");
+    }
+
+    #[test]
+    #[should_panic(expected = "bad ID")]
+    fn non_numeric_id_is_rejected() {
+        solve("57\nabc\n");
+    }
 }

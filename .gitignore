@@ -1,3 +1,5 @@
 /target
+# Reports written by the ub-mode tools (crapper, dryer, mutator).
+/.metrics
 # Puzzle inputs are personal; Advent of Code asks not to publish them.
 /input
