@@ -1,6 +1,6 @@
 # AGENTS.md
 
-You write all of the code in this repo. The human pastes each puzzle and its input, then submits the answers.
+You write all of the code in this repo, and the human submits the answers. Get each day's puzzle and input with `scripts/fetch DAY`, which saves `input/dayNN.html` and `input/dayNN.txt`. Run it again after part 1 is solved to see part 2.
 
 ## Every change: ub-mode
 
@@ -20,4 +20,5 @@ Work through these steps in order. Each one ends on its completion criterion.
 - Compute answers with checked arithmetic such as `checked_mul`. Release builds wrap on overflow, which prints a wrong answer silently.
 - For speed work, time a large input before and after. Keep only wins you measured.
 - Keep puzzle inputs in `input/`, which git ignores. Link to puzzle text instead of copying it. Advent of Code asks players to keep both private.
+- `.env` holds the session cookie as `SESSION=...`, and git ignores it. Use it only through `scripts/fetch`.
 - Commit before hand mutation, and restore each mutant from a file copy. `git checkout` restores the last commit, so on Day 1 it erased uncommitted work.

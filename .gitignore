@@ -3,3 +3,5 @@
 /.metrics
 # Puzzle inputs are personal; Advent of Code asks not to publish them.
 /input
+# The Advent of Code session cookie.
+/.env

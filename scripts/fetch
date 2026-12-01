@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Save one day's puzzle page (input/dayNN.html) and puzzle input (input/dayNN.txt).
+# Usage: scripts/fetch DAY. Needs SESSION=<adventofcode.com session cookie> in .env.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+day=${1:-}
+if ! [[ $day =~ ^[0-9]{1,2}$ ]] || ((10#$day < 1 || 10#$day > 25)); then
+  echo "usage: scripts/fetch DAY  (1-25)" >&2
+  exit 2
+fi
+day=$((10#$day))
+nn=$(printf '%02d' "$day")
+url="https://adventofcode.com/2026/day/$day"
+
+[[ -f .env ]] || { echo "missing .env with SESSION=<cookie>" >&2; exit 1; }
+session=$(sed -n 's/^SESSION=//p' .env | tr -d "\"' \r")
+[[ -n $session ]] || { echo "no SESSION=<cookie> line in .env" >&2; exit 1; }
+
+# The cookie goes in on stdin, so it never shows in the process list.
+get() {
+  printf 'Cookie: session=%s\n' "$session" |
+    curl -fsS -A "github.com/zh0uquan/aoc2026 scripts/fetch" -H @- "$1"
+}
+
+mkdir -p input
+# Inputs never change: download each one once, as Advent of Code asks.
+if [[ ! -s input/day$nn.txt ]]; then
+  get "$url/input" >"input/day$nn.txt.part"
+  mv "input/day$nn.txt.part" "input/day$nn.txt"
+fi
+# The page gains part 2 once part 1 is solved, so refresh it on every run.
+get "$url" | sed -n '/<main>/,/<\/main>/p' >"input/day$nn.html.part"
+[[ -s input/day$nn.html.part ]] || { echo "no puzzle found on $url" >&2; exit 1; }
+mv "input/day$nn.html.part" "input/day$nn.html"
+echo "input/day$nn.html input/day$nn.txt"
