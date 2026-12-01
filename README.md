@@ -1,17 +1,20 @@
 # aoc2026
 
-[Advent of Code 2026](https://adventofcode.com/2026) in Rust, written entirely by an AI agent ([Kiro](https://kiro.dev)) under Uncle Bob's [ub-mode](https://github.com/unclebob/ub-mode). The human pastes puzzles and submits answers. The agent does the rest, following [`AGENTS.md`](AGENTS.md).
+[Advent of Code 2026](https://adventofcode.com/2026) in Rust, written entirely by an AI agent ([Kiro](https://kiro.dev)) under Uncle Bob's [ub-mode](https://github.com/unclebob/ub-mode). The human submits answers. The agent does the rest, following [`AGENTS.md`](AGENTS.md).
 
 **Progress:** Day 1 ⭐⭐
 
 ## Run
 
-Put your input in `input/dayNN.txt`. Git ignores it, because Advent of Code asks players not to share inputs.
+Put your adventofcode.com session cookie in `.env` as `SESSION=...`. Then:
 
 ```sh
+scripts/fetch 1   # saves the puzzle to input/day01.html, the input to input/day01.txt
 cargo run --release --bin day01 < input/day01.txt
 cargo test
 ```
+
+Git ignores `.env` and `input/`, because Advent of Code asks players not to share inputs or puzzle text.
 
 ## Quality gates
 
