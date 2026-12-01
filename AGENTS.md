@@ -1,0 +1,23 @@
+# AGENTS.md
+
+You write all of the code in this repo. The human pastes each puzzle and its input, then submits the answers.
+
+## Every change: ub-mode
+
+Work through these steps in order. Each one ends on its completion criterion.
+
+1. **Red.** Write the test first. For new behavior, use the puzzle's example. For a refactor, pin the current behavior. Done when a new-behavior test fails for the reason you expected, or the pinning tests pass on the unchanged code.
+2. **Green.** Make the smallest edit that passes. Done when `cargo test` and `cargo test --release` both pass.
+3. **Gates.** Run every gate in the `README.md` table. Done when each one meets its bar.
+4. **Hand mutants.** Flip each condition inside `assert!` and other macros, since mutator skips them. Done when every flip fails a test and the file matches the last commit again.
+5. **Commit.** Make one small commit per verified unit, on a feature branch. The message states why, what changed, and the proof. `main` changes only through a pull request.
+6. **Log.** When the task ends, report each action and the reason for it.
+
+## Conventions
+
+- Each day is `src/bin/dayNN.rs`. A pure `solve(&str)` returns every part's answer. `main` only reads stdin and prints one line per part.
+- Check input where it enters. Invalid or ambiguous input panics with a message that names the cause.
+- Compute answers with checked arithmetic such as `checked_mul`. Release builds wrap on overflow, which prints a wrong answer silently.
+- For speed work, time a large input before and after. Keep only wins you measured.
+- Keep puzzle inputs in `input/`, which git ignores. Link to puzzle text instead of copying it. Advent of Code asks players to keep both private.
+- Commit before hand mutation, and restore each mutant from a file copy. `git checkout` restores the last commit, so on Day 1 it erased uncommitted work.
