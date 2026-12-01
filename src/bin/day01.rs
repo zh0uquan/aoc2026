@@ -1,7 +1,10 @@
 use std::collections::HashMap;
 use std::io::{self, Read};
 
-/// Multiplies together the three IDs that appear most often.
+/// How many of the most common IDs get multiplied together.
+const TOP: usize = 3;
+
+/// Multiplies together the `TOP` IDs that appear most often.
 fn solve(input: &str) -> u64 {
     let mut counts: HashMap<u64, usize> = HashMap::new();
     for line in input.lines().map(str::trim).filter(|l| !l.is_empty()) {
@@ -11,12 +14,12 @@ fn solve(input: &str) -> u64 {
 
     let mut ranked: Vec<(u64, usize)> = counts.into_iter().collect();
     ranked.sort_unstable_by(|a, b| b.1.cmp(&a.1));
-    assert!(ranked.len() >= 3, "need at least three distinct IDs");
-    // A tie between 3rd and 4th place would make the answer ambiguous.
-    assert!(ranked.len() == 3 || ranked[2].1 > ranked[3].1, "tie for third place");
+    assert!(ranked.len() >= TOP, "need at least {TOP} distinct IDs");
+    // A tie for the last place in the top would make the answer ambiguous.
+    assert!(ranked.len() == TOP || ranked[TOP - 1].1 > ranked[TOP].1, "tie for place {TOP}");
 
     // Release builds wrap on overflow, so check it here instead of returning a wrong answer.
-    ranked[..3].iter().map(|&(id, _)| id).try_fold(1, u64::checked_mul).expect("answer overflows u64")
+    ranked[..TOP].iter().map(|&(id, _)| id).try_fold(1, u64::checked_mul).expect("answer overflows u64")
 }
 
 fn main() {
