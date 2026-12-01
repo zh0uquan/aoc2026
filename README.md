@@ -30,9 +30,3 @@ mkdir -p ~/tools/ub && cd ~/tools/ub
 for r in crapper dryer mutator; do git clone https://github.com/unclebob/$r; done
 rustup component add llvm-tools-preview && cargo install cargo-llvm-cov --locked
 ```
-
-## Findings (Day 1)
-
-- ub-mode caught a release-only overflow bug that printed wrong answers silently.
-- Measuring before optimizing made it 1.35× faster on 5M-line inputs.
-- The agent slipped once: `git checkout` erased uncommitted work. `AGENTS.md` now has a rule for it.
