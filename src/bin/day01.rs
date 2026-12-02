@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::io::{self, Read};
 
 /// How many IDs get multiplied together at each end of the ranking.
 const TOP: usize = 3;
@@ -39,10 +38,7 @@ fn product_of_first(ranked: &[(u64, usize)], end: &str) -> u64 {
 }
 
 fn main() {
-    let mut input = String::new();
-    io::stdin().read_to_string(&mut input).expect("read stdin");
-    let (most, least) = solve(&input);
-    println!("part 1: {most}\npart 2: {least}");
+    aoc2026::run(solve);
 }
 
 #[cfg(test)]

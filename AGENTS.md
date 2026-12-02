@@ -15,7 +15,7 @@ Work through these steps in order. Each one ends on its completion criterion.
 
 ## Conventions
 
-- Each day is `src/bin/dayNN.rs`. A pure `solve(&str)` returns every part's answer. `main` only reads stdin and prints one line per part.
+- Each day is `src/bin/dayNN.rs`. A pure `solve(&str) -> (u64, u64)` returns both parts' answers. `main` is only `aoc2026::run(solve);`, which reads stdin and prints one line per part.
 - Check input where it enters. Invalid or ambiguous input panics with a message that names the cause.
 - Compute answers with checked arithmetic such as `checked_mul`. Release builds wrap on overflow, which prints a wrong answer silently.
 - For speed work, time a large input before and after. Keep only wins you measured.

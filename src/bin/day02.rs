@@ -1,5 +1,3 @@
-use std::io::{self, Read};
-
 /// The waypoint colors in loop order. The robot starts on the first one.
 const COLORS: &str = "roygbv";
 
@@ -49,10 +47,7 @@ fn as_written(program: &[usize]) -> u64 {
 }
 
 fn main() {
-    let mut input = String::new();
-    io::stdin().read_to_string(&mut input).expect("read stdin");
-    let (written, reordered) = solve(&input);
-    println!("part 1: {written}\npart 2: {reordered}");
+    aoc2026::run(solve);
 }
 
 #[cfg(test)]
