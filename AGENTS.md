@@ -1,6 +1,10 @@
 # AGENTS.md
 
-You write all of the code in this repo, and the human submits the answers. Get each day's puzzle and input with `scripts/fetch DAY`, which saves `input/dayNN.html` and `input/dayNN.txt`. Run it again after part 1 is solved to see part 2.
+The goal is what the human learns, recorded in `takeaways/`. You write the code, and the human designs the algorithm and submits the answers. Get each day's puzzle and input with `scripts/fetch DAY`, which saves `input/dayNN.html` and `input/dayNN.txt`. Run it again after part 1 is solved to see part 2.
+
+## Every puzzle part: think first
+
+Restate the part in your own words, with its examples as a table. Then wait for the human's idea. Done when the human has said how to solve it, or has asked for yours.
 
 ## Every change: ub-mode
 
@@ -11,7 +15,8 @@ Work through these steps in order. Each one ends on its completion criterion.
 3. **Gates.** Run every gate in the `README.md` table. Done when each one meets its bar.
 4. **Hand mutants.** Flip each condition inside `assert!` and other macros, since mutator skips them. Done when every flip fails a test and the file matches the last commit again.
 5. **Commit.** Make one small commit per verified unit, on a feature branch. The message states why, what changed, and the proof. `main` changes only through a pull request.
-6. **Log.** When the task ends, report each action and the reason for it.
+6. **Takeaway.** For puzzle work, write or update `takeaways/dayNN.md`. Cover the algorithm, why it is correct, what it costs, and the lessons that carry to other puzzles. Credit the human's ideas as theirs. Done when someone could rebuild the solution from it without reading the code.
+7. **Log.** When the task ends, report each action and the reason for it.
 
 ## Conventions
 

@@ -1,8 +1,11 @@
 # aoc2026
 
-[Advent of Code 2026](https://adventofcode.com/2026) in Rust, written entirely by an AI agent ([Kiro](https://kiro.dev)) under Uncle Bob's [ub-mode](https://github.com/unclebob/ub-mode). The human submits answers. The agent does the rest, following [`AGENTS.md`](AGENTS.md).
+[Advent of Code 2026](https://adventofcode.com/2026) in Rust. The human thinks up each algorithm, and an AI agent ([Kiro](https://kiro.dev)) writes the code under Uncle Bob's [ub-mode](https://github.com/unclebob/ub-mode), following [`AGENTS.md`](AGENTS.md). The point is the lessons, kept in [`takeaways/`](takeaways).
 
-**Progress:** Day 1 ⭐⭐
+| Day | Stars | Takeaway |
+|---|---|---|
+| 1 | ⭐⭐ | [Count, then rank](takeaways/day01.md) |
+| 2 | ⭐⭐ | [From simulation to a formula](takeaways/day02.md) |
 
 ## Run
 
