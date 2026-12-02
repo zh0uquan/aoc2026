@@ -5,13 +5,24 @@ const COLORS: &str = "roygbv";
 
 /// Total distance the robot travels following `input`, starting at red.
 fn solve(input: &str) -> u64 {
+    let program: Vec<usize> = input
+        .chars()
+        .filter(|c| !c.is_ascii_whitespace())
+        .map(|ch| {
+            COLORS
+                .find(ch)
+                .unwrap_or_else(|| panic!("bad color: {ch:?}"))
+        })
+        .collect();
+    as_written(&program)
+}
+
+/// Distance for the program in its given order. Each color is an index into `COLORS`.
+fn as_written(program: &[usize]) -> u64 {
     let n = COLORS.len();
     let mut now = 0;
     let mut total: u64 = 0;
-    for ch in input.chars().filter(|c| !c.is_ascii_whitespace()) {
-        let next = COLORS
-            .find(ch)
-            .unwrap_or_else(|| panic!("bad color: {ch:?}"));
+    for &next in program {
         // Gap 0 means a full loop, so map gaps 0..n-1 to steps 1..n; ordered to never go below 0.
         let step = (next + n - now - 1) % n + 1;
         total = total
