@@ -4,7 +4,7 @@
 
 ## English
 
-Each barcode is a row of colors, with `?` where a color can't be read. A printer repeats a pattern of length `p` until the barcode is full. Find the smallest `p` that prints every known color, then sum it over all barcodes.
+Each barcode is a row of colors, with `?` where a color can't be read. A printer repeats a pattern of length `p` until the barcode is full. Find the smallest `p` that prints every known color. Part 1 sums it over all barcodes, and part 2 joins every line into one barcode.
 
 ### Part 1: find the smallest period
 
@@ -54,6 +54,29 @@ fn fits(code: &[u8], p: usize) -> bool {
 
 Taking the length gives an **upper limit**: a pattern that long always works. But repeats can make it shorter. `rgbrgbrgbr` has length 10, and its answer is 3. `r??g` cleans to `r#g` (length 3), but `rg` prints `rgrg`, so the answer is 2.
 
+### Part 2: one long barcode
+
+The lines were one barcode all along. Join them with `concat()`, then run the same search. A line break must not reset the pattern: `r` + `gr` is `rgr`, which needs 2, not 1 + 2.
+
+**Your idea: try powers of 2, or binary search for O(log n).** Binary search needs answers that go no, no, …, yes, yes. Here they jump:
+
+| `p` on `rgbrgbr` | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Works? | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ | ✓ |
+
+Binary search tries 4 (✗), then 6 (✓), then 5 (✗), and answers 6. The real answer is 3. Trying only powers of 2 misses any answer that isn't one, like part 1's 5.
+
+**What is true instead:** if `p` works, every multiple of `p` works, because spots sharing a slot of `2p` also share a slot of `p`. So the "yes" answers come in families of multiples, not in one block at the top.
+
+**Why the plain search is enough.** The worst case is 20,000² = 400 million checks. But `fits` stops at the first clash, and a wrong `p` usually clashes within a few hundred colors:
+
+| Real input | Value |
+|---|---|
+| Joined length | 20,000 (6,757 known colors) |
+| Values of `p` tried | 1,759 (the answer) |
+| Colors checked in all | 541,513, about 308 per `p` |
+| Time | under 0.01 s |
+
 ### Lessons
 
 - **"Repeat with period p" means "group by `i % p`."** Most periodic puzzles turn into this check.
@@ -61,10 +84,12 @@ Taking the length gives an **upper limit**: a pattern that long always works. Bu
 - **Test a shortcut against a tiny counterexample.** `r??g` and `rr` broke the cleanup idea with only 2 to 4 letters.
 - **An answer that is always possible is only an upper limit.** The real question is how far below it you can go.
 - **Search the small side first.** Trying `p` upward means the first fit is the answer, with no need to compare.
+- **Binary search needs a monotone yes/no.** Check that "p works" implies "p + 1 works" before reaching for O(log n). Here it implies only "2p works."
+- **Measure the real cost, not the worst case.** Early exit turned 400 million possible checks into about half a million.
 
 ## 中文
 
-每个条形码是一排颜色，看不清的位置用 `?` 表示。打印机会不断重复一个长度为 `p` 的图案，直到条形码打满。找出能打出所有已知颜色的最小 `p`，再把所有条形码的结果加起来。
+每个条形码是一排颜色，看不清的位置用 `?` 表示。打印机会不断重复一个长度为 `p` 的图案，直到条形码打满。找出能打出所有已知颜色的最小 `p`。第 1 部分把所有条形码的结果加起来，第 2 部分把所有行连成一个条形码。
 
 ### 第 1 部分：找最小周期
 
@@ -114,6 +139,29 @@ fn fits(code: &[u8], p: usize) -> bool {
 
 取长度只能得到**上限**：这么长的图案一定可行，但有重复时可以更短。`rgbrgbrgbr` 长度是 10，答案却是 3。`r??g` 清理后是 `r#g`（长度 3），但 `rg` 能打出 `rgrg`，所以答案是 2。
 
+### 第 2 部分：一个很长的条形码
+
+这些行其实本来就是一个条形码。用 `concat()` 把它们连起来，再做同样的搜索。换行不能让图案重新开始：`r` + `gr` 是 `rgr`，需要 2，而不是 1 + 2。
+
+**你的思路：只试 2 的幂，或者用二分查找做到 O(log n)。** 二分查找要求答案是"否、否、……、是、是"的样子。但这里会来回跳：
+
+| `rgbrgbr` 的 `p` | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| 可行？ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ | ✓ |
+
+二分查找先试 4（✗），再试 6（✓），再试 5（✗），最后给出 6。真正的答案是 3。只试 2 的幂，会漏掉所有不是 2 的幂的答案，比如第 1 部分的 5。
+
+**真正成立的是：** 如果 `p` 可行，那么 `p` 的每个倍数都可行，因为在 `2p` 里同一个槽位的位置，在 `p` 里也在同一个槽位。所以"可行"的答案是一族一族的倍数，而不是集中在顶部的一整块。
+
+**为什么普通的搜索就够了。** 最坏情况是 20,000² = 4 亿次检查。但 `fits` 遇到第一个冲突就停下，而错误的 `p` 通常在几百个颜色内就会冲突：
+
+| 实际输入 | 数值 |
+|---|---|
+| 连起来的长度 | 20,000（6,757 个已知颜色） |
+| 尝试的 `p` 的个数 | 1,759（就是答案） |
+| 总共检查的颜色 | 541,513，平均每个 `p` 约 308 个 |
+| 用时 | 不到 0.01 秒 |
+
 ### 收获
 
 - **"以周期 p 重复"就是"按 `i % p` 分组"。** 大多数周期类的题都会变成这个检查。
@@ -121,3 +169,5 @@ fn fits(code: &[u8], p: usize) -> bool {
 - **用很小的反例检验捷径。** `r??g` 和 `rr` 只有 2 到 4 个字母，就推翻了清理的思路。
 - **一个总是可行的答案只是上限。** 真正的问题是能比它低多少。
 - **从小的一边开始搜索。** 从小到大试 `p`，第一个可行的就是答案，不需要再比较。
+- **二分查找需要单调的"是/否"。** 想用 O(log n) 之前，先检查"p 可行"能不能推出"p + 1 可行"。这里只能推出"2p 可行"。
+- **测量真实开销，而不是只看最坏情况。** 提前退出让可能的 4 亿次检查变成了大约 50 万次。

@@ -7,6 +7,7 @@
 | 1 | ⭐⭐ | [Count, then rank](takeaways/day01.md) |
 | 2 | ⭐⭐ | [From simulation to a formula](takeaways/day02.md) |
 | 3 | ⭐⭐ | [Anchor each square at one corner](takeaways/day03.md) |
+| 4 | ⭐ | [Find the smallest period](takeaways/day04.md) |
 
 ## Run
 
