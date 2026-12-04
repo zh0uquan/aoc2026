@@ -1,11 +1,13 @@
-/// Part 1 sums the shortest printer pattern for every barcode. Part 2 is not out yet.
+/// Part 1 sums the shortest printer pattern for every barcode.
+/// Part 2 joins all lines into one barcode and finds its shortest pattern.
 fn solve(input: &str) -> (u64, u64) {
-    let total = parse(input)
+    let codes = parse(input);
+    let total = codes
         .iter()
         .map(|code| shortest_pattern(code) as u64)
         .try_fold(0, u64::checked_add)
         .expect("answer overflows u64");
-    (total, 0)
+    (total, shortest_pattern(&codes.concat()) as u64)
 }
 
 /// One barcode per line, checked to be non-empty and made of `roygbv` or `?`.
@@ -81,6 +83,18 @@ mod tests {
     #[test]
     fn answer_can_be_the_whole_length() {
         assert_eq!(part1("roy"), 3);
+    }
+
+    #[test]
+    fn part2_joins_every_line_into_one_barcode() {
+        let doc = "rro??\n?g\n?g???\n??r?????\n??g?\n??\nyy?v?o\n???v\nb?g??\n?y??v?or\n????r?o\n??\n?????\n?r??v?r";
+        assert_eq!(solve(doc).1, 16);
+    }
+
+    #[test]
+    fn part2_line_breaks_do_not_reset_the_pattern() {
+        // As one barcode "rgr" needs 2; read line by line, "r" and "gr" would need 1 + 2.
+        assert_eq!(solve("r\ngr\n"), (3, 2));
     }
 
     #[test]
