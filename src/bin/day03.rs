@@ -1,6 +1,7 @@
-/// Part 1 counts grid-aligned squares with a tree on all 4 corners. Part 2 is not out yet.
+/// Counts squares with a tree on all 4 corners: grid-aligned only (part 1), any rotation (part 2).
 fn solve(input: &str) -> (u64, u64) {
-    (count_squares(&parse(input)), 0)
+    let grid = parse(input);
+    (count_squares(&grid, false), count_squares(&grid, true))
 }
 
 /// Rows of the map as bytes, checked to be equal-length rows of `#` and `.`.
@@ -20,18 +21,24 @@ fn parse(input: &str) -> Vec<&[u8]> {
     rows
 }
 
-/// Counts each square once, from its top-left tree, trying every side that fits the map.
-fn count_squares(grid: &[&[u8]]) -> u64 {
+/// Counts each square once, from its top corner T (the top-left one when the top is flat).
+///
+/// The side from T to its right-hand corner steps `a >= 1` right and `b >= 0` down, so the
+/// corners are T, T + (a, b) right, T + (-b, a) left and T + (a - b, a + b) bottom, as
+/// (right, down). `b = 0` is grid-aligned; `tilted` allows `b >= 1` too.
+fn count_squares(grid: &[&[u8]], tilted: bool) -> u64 {
     let h = grid.len();
     let w = grid.first().map_or(0, |r| r.len());
     let tree = |y: usize, x: usize| grid[y][x] == b'#';
     let mut count = 0;
     for y in 0..h {
         for x in (0..w).filter(|&x| tree(y, x)) {
-            // Keep y + l < h and x + l < w, so every corner is on the map.
-            for l in 1..(h - y).min(w - x) {
-                if tree(y, x + l) && tree(y + l, x) && tree(y + l, x + l) {
-                    count += 1;
+            // b <= x keeps the left corner on the map.
+            for b in 0..=if tilted { x } else { 0 } {
+                // Keep x + a < w and y + a + b < h, so the right and bottom corners fit too.
+                for a in 1..(w - x).min((h - y).saturating_sub(b)) {
+                    let others = [(y + b, x + a), (y + a, x - b), (y + a + b, x + a - b)];
+                    count += u64::from(others.iter().all(|&(cy, cx)| tree(cy, cx)));
                 }
             }
         }
@@ -49,6 +56,49 @@ mod tests {
 
     fn part1(map: &[&str]) -> u64 {
         solve(&map.join("\n")).0
+    }
+
+    fn part2(map: &[&str]) -> u64 {
+        solve(&map.join("\n")).1
+    }
+
+    #[test]
+    fn part2_maps_with_one_square() {
+        assert_eq!(part2(&["#...#", ".....", ".....", ".....", "#...#"]), 1);
+        assert_eq!(part2(&[".#...", "....#", ".....", "#....", "...#."]), 1);
+        assert_eq!(part2(&["..#..", ".....", "#...#", ".....", "..#.."]), 1);
+        let tilted = [
+            "....#..", ".......", "#......", ".......", "......#", ".......", "..#....",
+        ];
+        assert_eq!(part2(&tilted), 1);
+    }
+
+    #[test]
+    fn part2_maps_with_six_squares() {
+        let grid = [
+            "#..#..#", ".......", ".......", "#..#..#", ".......", ".......", "#..#..#",
+        ];
+        assert_eq!((part1(&grid), part2(&grid)), (5, 6));
+        let tilted = [
+            "..#....", "....#..", ".#....#", "...#...", "#....#.", "..#....", "....#..",
+        ];
+        assert_eq!((part1(&tilted), part2(&tilted)), (0, 6));
+    }
+
+    #[test]
+    fn part2_dense_map_has_five() {
+        let map = ["#.###", ".##.#", "##.##", ".#.#.", ".##.#"];
+        assert_eq!((part1(&map), part2(&map)), (1, 5));
+    }
+
+    #[test]
+    fn part2_full_seven_by_seven_has_196() {
+        assert_eq!((part1(&["#######"; 7]), part2(&["#######"; 7])), (91, 196));
+    }
+
+    #[test]
+    fn part2_rectangle_is_still_not_a_square() {
+        assert_eq!(part2(&["#..#", "....", "#..#"]), 0);
     }
 
     #[test]
