@@ -13,6 +13,7 @@ fn solve(input: &str) -> (u64, u64) {
 /// One barcode per line, checked to be non-empty and made of `roygbv` or `?`.
 fn parse(input: &str) -> Vec<&[u8]> {
     let codes: Vec<&[u8]> = input.lines().map(str::as_bytes).collect();
+    assert!(!codes.is_empty(), "no barcodes in the input");
     for (n, code) in codes.iter().enumerate() {
         assert!(!code.is_empty(), "barcode {n} is empty");
         if let Some(&c) = code.iter().find(|c| !b"roygbv?".contains(c)) {
@@ -106,6 +107,12 @@ mod tests {
     #[should_panic(expected = "bad color 'x' in barcode 1")]
     fn unknown_color_is_rejected() {
         solve("rg\nrxg\n");
+    }
+
+    #[test]
+    #[should_panic(expected = "no barcodes in the input")]
+    fn empty_input_is_rejected() {
+        solve("");
     }
 
     #[test]
