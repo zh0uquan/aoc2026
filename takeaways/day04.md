@@ -77,6 +77,43 @@ Binary search tries 4 (✗), then 6 (✓), then 5 (✗), and answers 6. The real
 | Colors checked in all | 541,513, about 308 per `p` |
 | Time | under 0.01 s |
 
+### A faster idea for the worst case: bad gaps
+
+**The key fact.** Known spots `i` and `j` share a slot exactly when `p` divides `j − i`. So `p` fails exactly when it divides the gap between two *different* colors. Call those **bad gaps**. The answer is the first `p` that divides no bad gap.
+
+`o??v???y`: the pairs (o, v), (v, y) and (o, y) give bad gaps {3, 4, 7}.
+
+| `p` | Divides | Works? |
+|---|---|---|
+| 1 | 3, 4, 7 | ✗ |
+| 2 | 4 | ✗ |
+| 3 | 3 | ✗ |
+| 4 | 4 | ✗ |
+| 5 | none | ✓, answer 5 |
+
+**Step 1: find the bad gaps.**
+
+| Method | How | Cost |
+|---|---|---|
+| Pairs | Compare every 2 known colors; mark `j − i` if they differ | O(k²), k = known colors |
+| FFT | Different pairs at gap `d` = known pairs − same-color pairs, with all `d` counted at once | O(n log n) |
+
+To count pairs at every gap with FFT, shift a copy of the barcode by `d` and lay it over the original. A correlation counts the matches for all `d` in one go. The 0/1 lists are "known color here" and "color c here" for each of the 6 colors, so it takes 7 correlations.
+
+**Step 2: pick `p`.** For each `p`, check `p, 2p, 3p, …`. In total that's n/1 + n/2 + … ≈ n log n.
+
+**Checked on the real input** (Python and numpy, not in the repo):
+
+| Method | Work | Answer |
+|---|---|---|
+| Upward search (the repo) | 541,513 colors | 1,759 |
+| Pairs | 22,825,146 pairs | 1,759 |
+| FFT | 7 correlations of size 65,536 | 1,759 |
+
+Pairs and FFT found the same set of bad gaps.
+
+**Which to use.** On this input the upward search does the least work, because wrong `p` values clash early. Bad gaps only win when an input is built so wrong `p` values clash late. Then the upward search really does O(n²) work, and FFT stays at O(n log n). The repo keeps the upward search.
+
 ### Lessons
 
 - **"Repeat with period p" means "group by `i % p`."** Most periodic puzzles turn into this check.
@@ -86,6 +123,8 @@ Binary search tries 4 (✗), then 6 (✓), then 5 (✗), and answers 6. The real
 - **Search the small side first.** Trying `p` upward means the first fit is the answer, with no need to compare.
 - **Binary search needs a monotone yes/no.** Check that "p works" implies "p + 1 works" before reaching for O(log n). Here it implies only "2p works."
 - **Measure the real cost, not the worst case.** Early exit turned 400 million possible checks into about half a million.
+- **Flip the question.** "Does this `p` clash?" becomes "which gaps are bad?" Then `i % p == j % p` turns into "`p` divides `j − i`", a divisibility test.
+- **Counting pairs at every gap is a correlation, and FFT does it in O(n log n).** Reach for it when you need "how many pairs are `d` apart" for all `d`.
 
 ## 中文
 
@@ -162,6 +201,43 @@ fn fits(code: &[u8], p: usize) -> bool {
 | 总共检查的颜色 | 541,513，平均每个 `p` 约 308 个 |
 | 用时 | 不到 0.01 秒 |
 
+### 最坏情况下更快的思路：坏距离
+
+**核心事实。** 已知位置 `i` 和 `j` 在同一个槽位，当且仅当 `p` 整除 `j − i`。所以 `p` 失败，当且仅当它整除了某两个**颜色不同**的位置之间的距离。这种距离叫做**坏距离**。答案就是第一个不能整除任何坏距离的 `p`。
+
+`o??v???y`：(o, v)、(v, y)、(o, y) 这三对给出坏距离 {3, 4, 7}。
+
+| `p` | 整除了 | 可行？ |
+|---|---|---|
+| 1 | 3、4、7 | ✗ |
+| 2 | 4 | ✗ |
+| 3 | 3 | ✗ |
+| 4 | 4 | ✗ |
+| 5 | 没有 | ✓，答案是 5 |
+
+**第 1 步：找出所有坏距离。**
+
+| 方法 | 做法 | 开销 |
+|---|---|---|
+| 两两比较 | 每两个已知颜色比较一次，颜色不同就标记 `j − i` | O(k²)，k = 已知颜色数 |
+| FFT | 距离为 `d` 的不同颜色对数 = 已知颜色对数 − 同颜色对数，所有 `d` 一次算完 | O(n log n) |
+
+用 FFT 数每个距离的配对数，可以这样理解：把条形码复制一份，错开 `d` 格叠在原来那份上，数有多少格上下都匹配。一次相关运算就能把所有 `d` 都数完。用到的 0/1 列表是"这里有已知颜色"，以及 6 种颜色各一个"这里是颜色 c"，所以一共 7 次相关运算。
+
+**第 2 步：挑 `p`。** 对每个 `p`，检查 `p, 2p, 3p, …`。总共是 n/1 + n/2 + … ≈ n log n 次。
+
+**在实际输入上验证过**（用 Python 和 numpy，没有放进仓库）：
+
+| 方法 | 工作量 | 答案 |
+|---|---|---|
+| 从小到大搜索（仓库里的代码） | 541,513 个颜色 | 1,759 |
+| 两两比较 | 22,825,146 对 | 1,759 |
+| FFT | 7 次长度 65,536 的相关运算 | 1,759 |
+
+两两比较和 FFT 找到的坏距离完全一样。
+
+**该用哪个。** 在这份输入上，从小到大搜索的工作量最少，因为错误的 `p` 很早就会冲突。只有当输入故意让错误的 `p` 很晚才冲突时，坏距离的方法才更好。那时从小到大搜索真的会做 O(n²) 的工作，而 FFT 仍然是 O(n log n)。仓库保留从小到大搜索。
+
 ### 收获
 
 - **"以周期 p 重复"就是"按 `i % p` 分组"。** 大多数周期类的题都会变成这个检查。
@@ -171,3 +247,5 @@ fn fits(code: &[u8], p: usize) -> bool {
 - **从小的一边开始搜索。** 从小到大试 `p`，第一个可行的就是答案，不需要再比较。
 - **二分查找需要单调的"是/否"。** 想用 O(log n) 之前，先检查"p 可行"能不能推出"p + 1 可行"。这里只能推出"2p 可行"。
 - **测量真实开销，而不是只看最坏情况。** 提前退出让可能的 4 亿次检查变成了大约 50 万次。
+- **把问题反过来问。** "这个 `p` 会不会冲突？"变成"哪些距离是坏的？"。于是 `i % p == j % p` 变成了"`p` 整除 `j − i`"，也就是一个整除判断。
+- **数每个距离上的配对数就是相关运算，FFT 能在 O(n log n) 内完成。** 当你需要对所有 `d` 知道"相距 `d` 的配对有多少"时，就可以用它。
