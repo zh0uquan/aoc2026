@@ -5,7 +5,7 @@ fn solve(input: &str) -> (u64, u64) {
 
 /// Rows of the map as bytes, checked to be equal-length rows of `#` and `.`.
 fn parse(input: &str) -> Vec<&[u8]> {
-    let rows: Vec<&[u8]> = input.lines().map(|l| l.trim_end().as_bytes()).collect();
+    let rows: Vec<&[u8]> = input.lines().map(str::as_bytes).collect();
     let width = rows.first().map_or(0, |r| r.len());
     for (r, row) in rows.iter().enumerate() {
         assert!(
@@ -97,8 +97,14 @@ mod tests {
 
     #[test]
     #[should_panic(expected = "row 1 has 2 cells, expected 3")]
-    fn ragged_rows_are_rejected() {
+    fn short_row_is_rejected() {
         solve("###\n##\n");
+    }
+
+    #[test]
+    #[should_panic(expected = "row 1 has 3 cells, expected 2")]
+    fn long_row_is_rejected() {
+        solve("##\n###\n");
     }
 
     #[test]
