@@ -67,7 +67,8 @@ fn sub(p: Point, q: Point) -> Point {
     (p.0 - q.0, p.1 - q.1)
 }
 
-/// Each light's (row, column), with the lowest-ID corner at (0, 0). Right up to a turn or flip.
+/// Each light's (row, column), with some corner at (0, 0). Right up to a turn or flip, which
+/// `place` undoes, so which corner it picks does not matter.
 fn layout(wires: &Wires) -> HashMap<u64, Point> {
     let corners = corners(wires);
     let from_a = distances(wires, &corners[..1]);
@@ -98,9 +99,9 @@ fn layout(wires: &Wires) -> HashMap<u64, Point> {
     cells
 }
 
-/// The lights with 2 wires, lowest ID first. A grid has exactly 4.
+/// The lights with 2 wires. A grid has exactly 4.
 fn corners(wires: &Wires) -> Vec<u64> {
-    let mut corners: Vec<u64> = wires
+    let corners: Vec<u64> = wires
         .iter()
         .filter(|(_, next)| next.len() == 2)
         .map(|(&light, _)| light)
@@ -110,7 +111,6 @@ fn corners(wires: &Wires) -> Vec<u64> {
         "expected 4 corners (lights with 2 wires), found {}",
         corners.len()
     );
-    corners.sort_unstable();
     corners
 }
 
@@ -243,6 +243,22 @@ mod tests {
     fn part2_anchors_too_far_apart_are_rejected() {
         let stretched = [(1, (11, 20)), (2, (10, 22)), (3, (13, 20))];
         place(&parse(EXAMPLE), &stretched, 7);
+    }
+
+    #[test]
+    #[should_panic(expected = "do not fit a grid with wired lights 1 apart")]
+    fn part2_anchors_twice_as_far_apart_are_rejected() {
+        // Every gap doubled: M = 2 x a turn, whole numbers but not a turn or flip.
+        let doubled = [(1, (11, 20)), (2, (9, 24)), (3, (13, 20))];
+        place(&parse(EXAMPLE), &doubled, 7);
+    }
+
+    #[test]
+    #[should_panic(expected = "do not fit a grid with wired lights 1 apart")]
+    fn part2_anchors_needing_half_steps_are_rejected() {
+        // Light 2 moved 1 right: M would need a 1/2, which whole-number division hides as 0.
+        let sheared = [(1, (11, 20)), (2, (11, 22)), (3, (12, 20))];
+        place(&parse(EXAMPLE), &sheared, 7);
     }
 
     #[test]
