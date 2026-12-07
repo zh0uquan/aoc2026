@@ -128,6 +128,12 @@ mod tests {
     }
 
     #[test]
+    #[should_panic(expected = "expected 4 corners (lights with 2 wires), found 8")]
+    fn two_separate_squares_are_not_one_grid() {
+        solve("1-2,3\n4-2,3\n5-6,7\n8-6,7\n");
+    }
+
+    #[test]
     #[should_panic(expected = "bad line \"7:8\"")]
     fn line_without_a_dash_is_rejected() {
         solve("7:8\n");
