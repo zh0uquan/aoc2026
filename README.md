@@ -8,6 +8,7 @@
 | 2 | ⭐⭐ | [From simulation to a formula](takeaways/day02.md) |
 | 3 | ⭐⭐ | [Anchor each square at one corner](takeaways/day03.md) |
 | 4 | ⭐⭐ | [Find the smallest period](takeaways/day04.md) |
+| 5 | ⭐ | [Search by levels, cache by state](takeaways/day05.md) |
 
 ## Run
 
