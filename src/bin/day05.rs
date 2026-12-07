@@ -3,6 +3,9 @@ use std::collections::HashSet;
 /// How many presses part 1 allows.
 const PRESSES: usize = 3;
 
+/// The largest number part 2's 4-digit screen can show.
+const MAX_DISPLAY: u64 = 9999;
+
 /// One microwave button. Digit strings stay as written, since append and replace work on digits.
 enum Button<'a> {
     Append(&'a str),
@@ -13,13 +16,20 @@ enum Button<'a> {
     Bksp,
 }
 
-/// Part 1 sums every number reachable from 0 in at most `PRESSES` presses. Part 2 is not out yet.
+/// Sums every number reachable from 0: in at most `PRESSES` presses (part 1), or in any number
+/// of presses on a 4-digit screen (part 2).
 fn solve(input: &str) -> (u64, u64) {
-    let total = reachable(&parse(input), PRESSES)
-        .into_iter()
-        .try_fold(0, u64::checked_add)
-        .expect("answer overflows u64");
-    (total, 0)
+    let buttons = parse(input);
+    let sum = |seen: HashSet<u64>| {
+        seen.into_iter()
+            .try_fold(0, u64::checked_add)
+            .expect("answer overflows u64")
+    };
+    (
+        sum(reachable(&buttons, PRESSES, press_unlimited)),
+        // The screen has at most 10,000 values, so the search runs out of new numbers and stops.
+        sum(reachable(&buttons, usize::MAX, press_limited)),
+    )
 }
 
 /// The buttons, separated by whitespace.
@@ -68,33 +78,48 @@ fn bad(tok: &str) -> ! {
     panic!("bad button {tok:?}")
 }
 
-/// The display after pressing `button` while it shows `value`.
-fn press(button: &Button, value: u64) -> u64 {
+/// The display after pressing `button` while it shows `value`, or `None` if it won't fit a u64.
+fn press(button: &Button, value: u64) -> Option<u64> {
     match *button {
         // "0" + "7" reads back as 7, which is the puzzle's "replace a 0 display" rule.
         Button::Append(a) => read(&format!("{value}{a}")),
-        Button::Mul(a) => value.checked_mul(a).expect("display overflows u64"),
-        Button::Div(a) => value / a,
+        Button::Mul(a) => value.checked_mul(a),
+        Button::Div(a) => Some(value / a),
         Button::Replace(a, b) => read(&value.to_string().replace(a, b)),
         Button::Oct => read(&format!("{value:o}")),
-        Button::Bksp => value / 10,
+        Button::Bksp => Some(value / 10),
     }
 }
 
 /// A display of decimal digits as a number; leading zeros drop away.
-fn read(digits: &str) -> u64 {
-    digits.parse().expect("display overflows u64")
+fn read(digits: &str) -> Option<u64> {
+    digits.parse().ok()
 }
 
-/// Every number reachable from 0 in at most `presses` presses, 0 included.
-fn reachable(buttons: &[Button], presses: usize) -> HashSet<u64> {
+/// Part 1's screen has no limit, so a display too large for u64 is an error.
+fn press_unlimited(button: &Button, value: u64) -> u64 {
+    press(button, value).expect("display overflows u64")
+}
+
+/// Part 2's screen shows at most 4 digits; a press that would show more does nothing.
+fn press_limited(button: &Button, value: u64) -> u64 {
+    press(button, value)
+        .filter(|&v| v <= MAX_DISPLAY)
+        .unwrap_or(value)
+}
+
+/// Every number reachable from 0 in at most `presses` presses of `step`, 0 included.
+fn reachable(buttons: &[Button], presses: usize, step: fn(&Button, u64) -> u64) -> HashSet<u64> {
     let mut seen = HashSet::from([0]);
     let mut frontier = vec![0];
     for _ in 0..presses {
+        if frontier.is_empty() {
+            break;
+        }
         // A number seen before was expanded with more presses left, so skipping it loses nothing.
         frontier = frontier
             .iter()
-            .flat_map(|&v| buttons.iter().map(move |b| press(b, v)))
+            .flat_map(|&v| buttons.iter().map(move |b| step(b, v)))
             .filter(|&v| seen.insert(v))
             .collect();
     }
@@ -107,7 +132,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, parse_button, press, reachable, solve};
+    use super::{parse, parse_button, press_unlimited, reachable, solve};
     use std::collections::HashSet;
 
     const EXAMPLE: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
@@ -115,7 +140,7 @@ mod tests {
     fn after(value: u64, buttons: &str) -> u64 {
         buttons
             .split_whitespace()
-            .fold(value, |v, tok| press(&parse_button(tok), v))
+            .fold(value, |v, tok| press_unlimited(&parse_button(tok), v))
     }
 
     #[test]
@@ -124,11 +149,31 @@ mod tests {
     }
 
     #[test]
+    fn part2_example_sums_to_35332647() {
+        assert_eq!(solve(EXAMPLE).1, 35332647);
+    }
+
+    #[test]
+    fn part2_press_past_four_digits_does_nothing() {
+        // 4096 doubles to 8192, and doubling again would need 5 digits, so it stays.
+        assert_eq!(solve("[4096] [*2]").1, 12288);
+    }
+
+    #[test]
+    fn only_part2_has_the_four_digit_limit() {
+        // Part 1: 12345, then 1234512345, then 123451234512345. Part 2: every press is too big.
+        assert_eq!(solve("[12345]"), (123452469037035, 0));
+    }
+
+    #[test]
     fn example_reaches_exactly_the_22_listed_numbers() {
         let listed = [
             0, 1, 2, 4, 5, 8, 9, 11, 13, 36, 40, 49, 81, 89, 99, 119, 121, 143, 729, 819, 891, 999,
         ];
-        assert_eq!(reachable(&parse(EXAMPLE), 3), HashSet::from(listed));
+        assert_eq!(
+            reachable(&parse(EXAMPLE), 3, press_unlimited),
+            HashSet::from(listed)
+        );
     }
 
     #[test]
@@ -157,7 +202,10 @@ mod tests {
 
     #[test]
     fn zero_presses_reach_only_zero() {
-        assert_eq!(reachable(&parse("[5]"), 0), HashSet::from([0]));
+        assert_eq!(
+            reachable(&parse("[5]"), 0, press_unlimited),
+            HashSet::from([0])
+        );
     }
 
     #[test]
