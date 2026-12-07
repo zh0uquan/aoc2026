@@ -132,7 +132,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, parse_button, press_unlimited, reachable, solve};
+    use super::{parse, parse_button, press_limited, press_unlimited, reachable, solve};
     use std::collections::HashSet;
 
     const EXAMPLE: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
@@ -157,6 +157,13 @@ mod tests {
     fn part2_press_past_four_digits_does_nothing() {
         // 4096 doubles to 8192, and doubling again would need 5 digits, so it stays.
         assert_eq!(solve("[4096] [*2]").1, 12288);
+    }
+
+    #[test]
+    fn part2_screen_keeps_its_value_when_a_press_is_too_big() {
+        let double = parse_button("[*2]");
+        assert_eq!(press_limited(&double, 4096), 8192);
+        assert_eq!(press_limited(&double, 8192), 8192);
     }
 
     #[test]
