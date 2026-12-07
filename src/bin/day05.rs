@@ -173,6 +173,18 @@ mod tests {
     }
 
     #[test]
+    #[should_panic(expected = "bad button \"[]\"")]
+    fn empty_button_is_rejected() {
+        parse("[]");
+    }
+
+    #[test]
+    #[should_panic(expected = "bad button \"[1->]\"")]
+    fn replace_with_nothing_is_rejected() {
+        parse("[1->]");
+    }
+
+    #[test]
     #[should_panic(expected = "bad button \"7\"")]
     fn button_without_brackets_is_rejected() {
         parse("7");
