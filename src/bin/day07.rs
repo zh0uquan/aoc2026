@@ -166,6 +166,20 @@ D is between E and B
     }
 
     #[test]
+    #[should_panic(expected = "M is not on a whole spot")]
+    fn halfway_with_only_an_odd_y_gap_is_rejected() {
+        spot("A is at 0,0\nB is at 2,3\nM is between A and B\n", "M");
+    }
+
+    #[test]
+    fn blank_lines_and_crlf_are_ignored() {
+        assert_eq!(
+            spot("A is at 1,2\r\n\r\nB is +1,+1 from A\r\n", "B"),
+            (2, 3)
+        );
+    }
+
+    #[test]
     #[should_panic(expected = "SHOVEL cannot be placed")]
     fn a_loop_with_no_fixed_spot_is_rejected() {
         solve("A is +1,+0 from B\nB is +1,+0 from A\nSHOVEL is between A and B\n");
