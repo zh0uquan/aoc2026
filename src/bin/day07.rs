@@ -221,6 +221,12 @@ mod tests {
     }
 
     #[test]
+    fn part2_a_name_used_twice_in_one_line_adds_up() {
+        // 2M - A - A = 0, so M = A.
+        assert_eq!(solved("A is at 4,6\nM is between A and A\n", "M"), (4, 6));
+    }
+
+    #[test]
     #[should_panic(expected = "X is not fixed by the lines")]
     fn part2_name_left_free_is_rejected() {
         solved("A is at 0,0\nX is between A and B\n", "X");
