@@ -6,10 +6,15 @@ struct Puzzle<'a> {
     len: u64,
 }
 
-/// Part 1 reads the password by tracing each letter back to the seed. Part 2 is not out yet.
-fn solve(input: &str) -> (String, u64) {
+/// What part 2 adds to the password start.
+const SHIFT: u64 = 100_000_000_000_000;
+
+/// Reads the password by tracing each letter back to the seed: at the given start (part 1),
+/// and `SHIFT` letters later (part 2).
+fn solve(input: &str) -> (String, String) {
     let p = parse(input);
-    (password(&p), 0)
+    let start = p.start.checked_add(SHIFT).expect("index overflows u64");
+    (password(&p), password(&Puzzle { start, ..p }))
 }
 
 /// The password letters, each traced back to the seed.
@@ -93,6 +98,11 @@ mod tests {
     #[test]
     fn example_password() {
         assert_eq!(solve(EXAMPLE).0, "dceacbed");
+    }
+
+    #[test]
+    fn part2_example_password() {
+        assert_eq!(solve(EXAMPLE).1, "edebcaac");
     }
 
     #[test]
