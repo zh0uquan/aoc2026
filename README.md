@@ -11,6 +11,7 @@
 | 5 | ⭐⭐ | [Search by levels, cache by state](takeaways/day05.md) |
 | 6 | ⭐⭐ | [Coordinates from distances, turn by vectors](takeaways/day06.md) |
 | 7 | ⭐⭐ | [Place names, then solve them all at once](takeaways/day07.md) |
+| 8 | ⭐ | [Trace each letter back to the seed](takeaways/day08.md) |
 
 ## Run
 
