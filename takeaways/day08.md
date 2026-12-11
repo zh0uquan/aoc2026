@@ -4,7 +4,7 @@
 
 ## English
 
-A seed grows step by step. Step N takes the N letters starting at letter N and writes them backwards at the end. Part 1 reads a 16-letter password starting at letter 1626.
+A seed grows step by step. Step N takes the N letters starting at letter N and writes them backwards at the end. Part 1 reads a 16-letter password starting at letter 1626. Part 2 reads it 10¹⁴ letters later.
 
 ### Part 1: trace each letter back to the seed
 
@@ -39,6 +39,14 @@ seed[i as usize]
 
 **A seed must have at least 2 letters.** Step 2 copies letters 2 and 3, but a 1-letter seed has only 2 letters after step 1.
 
+### Part 2: 10¹⁴ letters later
+
+Part 2 adds 100,000,000,000,000 to the start. You guessed that before seeing it.
+
+**Your idea: maybe there's a repeating pattern.** There isn't one. No window of 2,000 or 4,000 letters repeats, and the letter counts are uneven (15,406 to 35,040 in the first 200,000). Each step copies a longer piece from a later spot, so nothing fixed can repeat.
+
+**The pattern that does exist is the trace-back rule.** The part 1 code needed no change. Building the string would take 10¹⁴ bytes, about 100 TB. Tracing takes about 6 jumps per letter.
+
 ### How to trust it
 
 - **A slow version in the tests** grows the string exactly as the puzzle says. Every one of the first 5,000 letters matches for 4 seeds, and so does every letter of the example's 71-letter string.
@@ -50,10 +58,12 @@ seed[i as usize]
 - **Triangular numbers invert with a square root.** `t(t+1)/2 ≤ d` gives `t` in O(1), with no search.
 - **Shrinking jumps mean almost no work.** `i → 2√(2i)` reaches the seed in a handful of steps, even from 10¹⁸.
 - **Keep the slow version as a test.** It's the easiest way to trust the fast one.
+- **Check a hunch for a pattern before you count on it.** Look for a repeat in a window, and compare letter counts. Here neither showed a pattern.
+- **Pick the method that ignores the size.** Trace-back made part 2 a one-line change.
 
 ## 中文
 
-一个种子字符串一步一步变长。第 N 步取从第 N 个字母开始的 N 个字母，倒过来写到末尾。第 1 部分要读出从第 1626 个字母开始、长度为 16 的密码。
+一个种子字符串一步一步变长。第 N 步取从第 N 个字母开始的 N 个字母，倒过来写到末尾。第 1 部分要读出从第 1626 个字母开始、长度为 16 的密码。第 2 部分要读往后 10¹⁴ 个字母的密码。
 
 ### 第 1 部分：把每个字母追溯回种子
 
@@ -88,6 +98,14 @@ seed[i as usize]
 
 **种子至少要有 2 个字母。** 第 2 步要复制第 2、3 个字母，但 1 个字母的种子在第 1 步之后只有 2 个字母。
 
+### 第 2 部分：往后 10¹⁴ 个字母
+
+第 2 部分要把起点加上 100,000,000,000,000。你在看到题目之前就猜到了这一点。
+
+**你的思路：也许有重复的规律。** 其实没有。2,000 或 4,000 个字母的窗口都不会重复，而且字母的数量也不均匀（前 200,000 个字母里，每种从 15,406 到 35,040 个不等）。每一步都从更靠后的位置复制更长的一段，所以不会有固定的内容一直重复。
+
+**真正存在的规律就是"往回追溯"的规则。** 第 1 部分的代码不用改。构造整个字符串需要 10¹⁴ 字节，大约 100 TB。往回追溯每个字母只要大约 6 跳。
+
 ### 怎样信任它
 
 - **测试里的慢版本**完全按题目的方法让字符串变长。4 个种子的前 5,000 个字母全部一致，例子里 71 个字母的字符串也每个都一致。
@@ -99,3 +117,5 @@ seed[i as usize]
 - **三角数可以用平方根反解。** 由 `t(t+1)/2 ≤ d` 能在 O(1) 内求出 `t`，不用搜索。
 - **每跳一次都缩小，就几乎没有工作量。** `i → 2√(2i)` 只需要几步就能回到种子，哪怕是从 10¹⁸ 开始。
 - **把慢版本留作测试。** 这是信任快版本最简单的方法。
+- **觉得有规律时，先检查再依赖它。** 找一个窗口看有没有重复，再比较字母的数量。这里两种检查都没发现规律。
+- **选择和规模无关的方法。** 往回追溯让第 2 部分只改了一行。
