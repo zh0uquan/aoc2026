@@ -220,9 +220,21 @@ mod tests {
     }
 
     #[test]
+    #[should_panic(expected = "no shape fits at row 1, column 1")]
+    fn a_tile_joined_from_all_4_sides_is_rejected() {
+        solve("#|#\n-.-\n#|#\n");
+    }
+
+    #[test]
     #[should_panic(expected = "row 1 has 2 tiles, expected 3")]
     fn ragged_rows_are_rejected() {
         solve("...\n..\n");
+    }
+
+    #[test]
+    #[should_panic(expected = "row 1 has 3 tiles, expected 2")]
+    fn a_longer_row_is_rejected() {
+        solve("..\n...\n");
     }
 
     #[test]
