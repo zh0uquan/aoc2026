@@ -148,10 +148,6 @@ impl<'a> Doors<'a> {
             return assert!(o == open, "sides disagree at row {r}, column {c}");
         }
         let n = self.neighbor(id, d).expect("unknown doors lead to tiles");
-        assert!(
-            self.doors[n][opposite(d)].is_none_or(|o| o == open),
-            "sides disagree at row {r}, column {c}"
-        );
         self.doors[id][d] = Some(open);
         self.doors[n][opposite(d)] = Some(open);
         self.queue.extend([id, n]);
