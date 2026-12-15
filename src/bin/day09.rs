@@ -3,12 +3,185 @@ use std::collections::VecDeque;
 /// The board, one row of tile bytes per line.
 type Grid = Vec<Vec<u8>>;
 
-/// Part 1 sums the print time of every trace known after deducing what it can. Part 2 is not
-/// out yet.
+/// Part 1 sums the print time of every trace known after deducing what it can. Part 2 repairs
+/// every damaged trace into one loop through all tiles, then sums the same way.
 fn solve(input: &str) -> (u64, u64) {
     let mut grid = parse(input);
+    let mut full = grid.clone();
     deduce(&mut grid);
-    (print_time(&grid), 0)
+    repair(&mut full);
+    (print_time(&grid), print_time(&full))
+}
+
+/// Fills in every damaged trace so all tiles form one loop, or panics naming a tile it cannot
+/// settle.
+///
+/// Each side of a tile is a door: open (the loop crosses it), shut, or unknown. Every tile has
+/// exactly 2 open doors, so 2 open doors shut the rest, and 2 doors that could open both open.
+/// The joins made so far form paths. Opening the door between the 2 ends of one path closes a
+/// loop, so that door shuts unless the path already holds every tile.
+fn repair(grid: &mut Grid) {
+    let original = grid.clone();
+    let mut doors = Doors::new(&original);
+    while let Some(id) = doors.queue.pop_front() {
+        doors.settle(id);
+    }
+    for (id, tile) in doors.doors.iter().enumerate() {
+        let (r, c) = (id / doors.width, id % doors.width);
+        if grid[r][c] == b'#' {
+            continue;
+        }
+        let open = tile.map(|d| {
+            d.unwrap_or_else(|| panic!("the loop is still unknown at row {r}, column {c}"))
+        });
+        grid[r][c] = SHAPES.iter().find(|s| s.1 == open).expect("2 open doors").0;
+    }
+}
+
+/// Part 2's state: each tile's doors in `DIRS` order, and the paths the open doors make, kept
+/// in a union-find whose roots know their path's size and 2 ends.
+struct Doors<'a> {
+    grid: &'a Grid,
+    width: usize,
+    tiles: usize,
+    doors: Vec<[Option<bool>; 4]>,
+    parent: Vec<usize>,
+    size: Vec<usize>,
+    ends: Vec<(usize, usize)>,
+    queue: VecDeque<usize>,
+}
+
+impl<'a> Doors<'a> {
+    /// Shuts every door to the edge or a wall, then copies the doors of every known trace.
+    fn new(grid: &'a Grid) -> Self {
+        let width = grid.first().map_or(0, Vec::len);
+        let n = grid.len() * width;
+        let mut doors = Doors {
+            grid,
+            width,
+            tiles: grid.iter().flatten().filter(|&&t| t != b'#').count(),
+            doors: vec![[None; 4]; n],
+            parent: (0..n).collect(),
+            size: vec![1; n],
+            ends: (0..n).map(|id| (id, id)).collect(),
+            queue: VecDeque::new(),
+        };
+        for id in 0..n {
+            for d in 0..4 {
+                if doors.neighbor(id, d).is_none() {
+                    doors.doors[id][d] = Some(false);
+                }
+            }
+        }
+        for id in 0..n {
+            if let Some(open) = sides(doors.tile(id)) {
+                for (d, &o) in open.iter().enumerate() {
+                    doors.set(id, d, o);
+                }
+            }
+            if doors.tile(id) != b'#' {
+                doors.queue.push_back(id);
+            }
+        }
+        doors
+    }
+
+    fn tile(&self, id: usize) -> u8 {
+        self.grid[id / self.width][id % self.width]
+    }
+
+    /// The tile behind door `d` of `id`, or `None` for the edge or a wall.
+    fn neighbor(&self, id: usize, d: usize) -> Option<usize> {
+        let (r, c) = step(self.grid, id / self.width, id % self.width, d)?;
+        (self.grid[r][c] != b'#').then_some(r * self.width + c)
+    }
+
+    fn find(&mut self, mut id: usize) -> usize {
+        while self.parent[id] != id {
+            self.parent[id] = self.parent[self.parent[id]];
+            id = self.parent[id];
+        }
+        id
+    }
+
+    fn open(&self, id: usize) -> usize {
+        self.doors[id].iter().filter(|&&d| d == Some(true)).count()
+    }
+
+    /// Applies the 3 rules to the unknown doors of `id`.
+    fn settle(&mut self, id: usize) {
+        self.shut_small_loops(id);
+        let open = self.open(id);
+        let unknown = self.doors[id].iter().filter(|d| d.is_none()).count();
+        let (r, c) = (id / self.width, id % self.width);
+        assert!(open + unknown >= 2, "no shape fits at row {r}, column {c}");
+        let fill = match (open, unknown) {
+            (2, _) => false,
+            (o, u) if o + u == 2 => true,
+            _ => return,
+        };
+        for d in 0..4 {
+            if self.doors[id][d].is_none() {
+                self.set(id, d, fill);
+            }
+        }
+    }
+
+    /// Shuts each unknown door of `id` that leads back into its own path, unless that path
+    /// already holds every tile and the door closes the one big loop.
+    fn shut_small_loops(&mut self, id: usize) {
+        for d in 0..4 {
+            if self.doors[id][d].is_none() {
+                let n = self.neighbor(id, d).expect("unknown doors lead to tiles");
+                let root = self.find(id);
+                if root == self.find(n) && self.size[root] < self.tiles {
+                    self.set(id, d, false);
+                }
+            }
+        }
+    }
+
+    /// Sets door `d` of `id` and the matching door of its neighbor, then queues both tiles.
+    fn set(&mut self, id: usize, d: usize, open: bool) {
+        let (r, c) = (id / self.width, id % self.width);
+        if let Some(o) = self.doors[id][d] {
+            return assert!(o == open, "sides disagree at row {r}, column {c}");
+        }
+        let n = self.neighbor(id, d).expect("unknown doors lead to tiles");
+        assert!(
+            self.doors[n][opposite(d)].is_none_or(|o| o == open),
+            "sides disagree at row {r}, column {c}"
+        );
+        self.doors[id][d] = Some(open);
+        self.doors[n][opposite(d)] = Some(open);
+        self.queue.extend([id, n]);
+        if open {
+            self.join(id, n);
+        }
+    }
+
+    /// Merges the paths through `a` and `b`, which just opened the door between them.
+    fn join(&mut self, a: usize, b: usize) {
+        for t in [a, b] {
+            let (r, c) = (t / self.width, t % self.width);
+            assert!(self.open(t) <= 2, "no shape fits at row {r}, column {c}");
+        }
+        let (ra, rb) = (self.find(a), self.find(b));
+        if ra == rb {
+            let (r, c) = (a / self.width, a % self.width);
+            assert!(
+                self.size[ra] == self.tiles,
+                "a loop misses some tiles at row {r}, column {c}"
+            );
+            return;
+        }
+        let far = |(x, y): (usize, usize), t: usize| if x == t { y } else { x };
+        let ends = (far(self.ends[ra], a), far(self.ends[rb], b));
+        self.parent[ra] = rb;
+        self.size[rb] += self.size[ra];
+        self.ends[rb] = ends;
+        self.queue.extend([ends.0, ends.1]);
+    }
 }
 
 /// Up, down, left, right as (row step, column step).
@@ -138,7 +311,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{deduce, parse, solve};
+    use super::{deduce, parse, print_time, repair, solve};
 
     fn board(rows: &[&str]) -> String {
         rows.join("\n")
@@ -147,6 +320,14 @@ mod tests {
     fn deduced(rows: &[&str]) -> Vec<String> {
         let mut grid = parse(&board(rows));
         deduce(&mut grid);
+        grid.into_iter()
+            .map(|r| String::from_utf8(r).unwrap())
+            .collect()
+    }
+
+    fn repaired(rows: &[&str]) -> Vec<String> {
+        let mut grid = parse(&board(rows));
+        repair(&mut grid);
         grid.into_iter()
             .map(|r| String::from_utf8(r).unwrap())
             .collect()
@@ -210,7 +391,7 @@ mod tests {
         // A J at the bottom-right of a board 26 tall and 3 wide: 13 * (1 + 25 + 2000).
         let mut rows = vec!["###"; 25];
         rows.push("##J");
-        assert_eq!(solve(&board(&rows)).0, 26338);
+        assert_eq!(print_time(&parse(&board(&rows))), 26338);
     }
 
     #[test]
@@ -241,5 +422,74 @@ mod tests {
     #[should_panic(expected = "bad tile 'x' at row 0, column 1")]
     fn unknown_tile_is_rejected() {
         solve(".x.\n");
+    }
+
+    #[test]
+    fn small_example_repairs_into_one_loop() {
+        let want = ["F-7#F7", "L7|FJ|", "FJLJFJ", "L7F7L7", "FJ|L7|", "L-J#LJ"];
+        assert_eq!(repaired(&SMALL), want);
+    }
+
+    #[test]
+    fn small_example_repaired_takes_662985() {
+        assert_eq!(solve(&board(&SMALL)).1, 662985);
+    }
+
+    #[test]
+    fn large_example_repairs_into_one_loop() {
+        let want = [
+            "F7F-7F7F-7",
+            "|||FJ||L7|",
+            "||||FJL-J|",
+            "|LJLJF---J",
+            "L--7#L---7",
+            "F--JF-7F7|",
+            "|F7#L7||||",
+            "|||F7|LJLJ",
+            "|||||L---7",
+            "LJLJL----J",
+        ];
+        assert_eq!(repaired(&LARGE), want);
+    }
+
+    #[test]
+    fn large_example_repaired_takes_2663193() {
+        assert_eq!(solve(&board(&LARGE)).1, 2663193);
+    }
+
+    #[test]
+    fn the_rules_close_a_door_that_would_make_a_small_loop() {
+        // Corners force F-E-A-B on the left; B-F would close a 4-tile loop on 8 tiles.
+        assert_eq!(repaired(&["....", "...."]), ["F--7", "L--J"]);
+    }
+
+    #[test]
+    #[should_panic(expected = "the loop is still unknown at row 0, column 1")]
+    fn a_board_with_more_than_one_loop_is_rejected() {
+        repaired(&["....", "....", "....", "...."]);
+    }
+
+    #[test]
+    #[should_panic(expected = "a loop misses some tiles at row 1, column 0")]
+    fn two_small_loops_are_rejected() {
+        repaired(&["F7F7", "LJLJ"]);
+    }
+
+    #[test]
+    #[should_panic(expected = "sides disagree at row 0, column 0")]
+    fn a_trace_joining_the_edge_is_rejected() {
+        repaired(&["-|"]);
+    }
+
+    #[test]
+    #[should_panic(expected = "no shape fits at row 1, column 1")]
+    fn a_tile_with_3_joins_is_rejected() {
+        repaired(&["#F7", "F.J", "LJ#"]);
+    }
+
+    #[test]
+    #[should_panic(expected = "no shape fits at row 0, column 1")]
+    fn a_walled_in_tile_is_rejected() {
+        repaired(&["#.#"]);
     }
 }
