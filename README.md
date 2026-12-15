@@ -13,7 +13,7 @@
 | 7 | ⭐⭐ | [Place names, then solve them all at once](takeaways/day07.md) |
 | 8 | ⭐ | [Trace each letter back to the seed](takeaways/day08.md) |
 | 9 | ⭐ | [Deduce with a queue, then forbid small loops](takeaways/day09.md) |
-| 10 | | [Check the map, then one BFS per robot](takeaways/day10.md) |
+| 10 | ⭐ | [One BFS per robot, then A* over all robots](takeaways/day10.md) |
 
 ## Run
 
