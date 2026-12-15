@@ -194,6 +194,13 @@ mod tests {
     }
 
     #[test]
+    #[should_panic(expected = "product overflows u64")]
+    fn a_product_past_u64_is_rejected() {
+        // 65 regions of 2 moves each multiply to 2^65.
+        solve(&["@.S"; 65].join("\n\n"));
+    }
+
+    #[test]
     fn an_open_edge_is_not_a_way_out() {
         // No walls around: the search must stop at the edge.
         assert_eq!(fewest_moves(&parse("@.S")), 2);
