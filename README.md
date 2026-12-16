@@ -14,6 +14,7 @@
 | 8 | ⭐ | [Trace each letter back to the seed](takeaways/day08.md) |
 | 9 | ⭐ | [Deduce with a queue, then forbid small loops](takeaways/day09.md) |
 | 10 | ⭐ | [One BFS per robot, then A* over all robots](takeaways/day10.md) |
+| 11 | | [No jumps, so one pass](takeaways/day11.md) |
 
 ## Run
 
