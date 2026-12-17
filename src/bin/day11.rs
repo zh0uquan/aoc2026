@@ -172,7 +172,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cond, Op, count_ids, parse, run, solve};
+    use super::{Cond, Op, count_ids, merge, parse, run, solve};
 
     const EXAMPLE: &str = "\
 acc = acc + 48 if acc < 460
@@ -228,6 +228,20 @@ acc = 8 - acc if acc > 4";
                 assert_eq!(count_ids(&p, target), tried as u64, "target {target}");
             }
         }
+    }
+
+    #[test]
+    fn merge_adds_overlaps_drops_gaps_and_joins_equal_neighbors() {
+        let ranges = vec![(5, 9, 1), (0, 3, 2), (2, 6, 1), (10, 12, 1), (20, 20, 4)];
+        let want = vec![
+            (0, 1, 2),
+            (2, 3, 3),
+            (4, 4, 1),
+            (5, 6, 2),
+            (7, 12, 1),
+            (20, 20, 4),
+        ];
+        assert_eq!(merge(ranges), want);
     }
 
     #[test]
