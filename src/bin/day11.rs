@@ -232,14 +232,23 @@ acc = 8 - acc if acc > 4";
 
     #[test]
     fn merge_adds_overlaps_drops_gaps_and_joins_equal_neighbors() {
-        let ranges = vec![(5, 9, 1), (0, 3, 2), (2, 6, 1), (10, 12, 1), (20, 20, 4)];
+        // The last two start at the same value, which must not leave an empty range.
+        let ranges = vec![
+            (5, 9, 1),
+            (0, 3, 2),
+            (2, 6, 1),
+            (10, 12, 1),
+            (20, 20, 4),
+            (20, 22, 1),
+        ];
         let want = vec![
             (0, 1, 2),
             (2, 3, 3),
             (4, 4, 1),
             (5, 6, 2),
             (7, 12, 1),
-            (20, 20, 4),
+            (20, 20, 5),
+            (21, 22, 1),
         ];
         assert_eq!(merge(ranges), want);
     }
