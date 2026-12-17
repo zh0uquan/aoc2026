@@ -1,14 +1,99 @@
 /// The item whose location part 1 asks for.
 const ITEM: i64 = 2026;
 
-/// Part 1 runs the program once on `ITEM`.
-fn solve(input: &str) -> (i64, i64) {
+/// Part 1 runs the program once on `ITEM`. Part 2 counts the location IDs that the program
+/// turns into `ITEM`.
+fn solve(input: &str) -> (i64, u64) {
     let program: Vec<Line> = input
         .lines()
         .filter(|l| !l.trim().is_empty())
         .map(parse)
         .collect();
-    (run(&program, ITEM), 0)
+    (run(&program, ITEM), count_ids(&program, ITEM))
+}
+
+/// A range of values `lo..=hi`, each reached by `count` starting IDs.
+type Range = (i128, i128, i128);
+
+/// How many starting IDs the program turns into `target`.
+///
+/// Instead of following IDs one by one, it keeps ranges of values, each with how many IDs
+/// land on every value in it. Each line moves whole ranges, and where moved ranges land on
+/// top of each other, their counts add. At the end, the count at `target` is the answer.
+fn count_ids(program: &[Line], target: i64) -> u64 {
+    // Each line moves |acc| by at most |X|, so an ID farther out than this misses the target.
+    let reach = program
+        .iter()
+        .map(|&(Op::Add(x) | Op::SubFrom(x), _)| i128::from(x).abs())
+        .sum::<i128>()
+        + i128::from(target).abs()
+        + 1;
+    let mut ranges: Vec<Range> = vec![(-reach, reach, 1)];
+    for &(op, cond) in program {
+        let mut moved = Vec::new();
+        for (lo, hi, count) in ranges {
+            let [runs, stays] = split(lo, hi, cond);
+            if let Some((a, b)) = runs {
+                let (a, b) = (apply(op, a), apply(op, b));
+                moved.push((a.min(b), a.max(b), count));
+            }
+            if let Some((a, b)) = stays {
+                moved.push((a, b, count));
+            }
+        }
+        ranges = merge(moved);
+    }
+    let t = i128::from(target);
+    let hits: i128 = ranges
+        .iter()
+        .filter(|&&(lo, hi, _)| lo <= t && t <= hi)
+        .map(|r| r.2)
+        .sum();
+    u64::try_from(hits).expect("count fits u64")
+}
+
+/// The values of `lo..=hi` the line runs on, then the ones it skips. Either may be empty.
+fn split(lo: i128, hi: i128, cond: Cond) -> [Option<(i128, i128)>; 2] {
+    let (runs, stays) = match cond {
+        Cond::Always => ((lo, hi), (1, 0)),
+        Cond::Below(y) => ((lo, hi.min(i128::from(y) - 1)), (lo.max(y.into()), hi)),
+        Cond::Above(y) => ((lo.max(i128::from(y) + 1), hi), (lo, hi.min(y.into()))),
+    };
+    [runs, stays].map(|(a, b)| (a <= b).then_some((a, b)))
+}
+
+/// What the line's op does to `v`. Values stay within `reach` plus the sum of all |X|, so
+/// `i128` cannot overflow.
+fn apply(op: Op, v: i128) -> i128 {
+    match op {
+        Op::Add(x) => v + i128::from(x),
+        Op::SubFrom(x) => i128::from(x) - v,
+    }
+}
+
+/// Sorted, non-overlapping ranges, with counts added where the input ranges overlap. Gaps
+/// are dropped, and touching ranges with equal counts are joined.
+fn merge(ranges: Vec<Range>) -> Vec<Range> {
+    let mut events: Vec<(i128, i128)> = ranges
+        .iter()
+        .flat_map(|&(lo, hi, count)| [(lo, count), (hi + 1, -count)])
+        .collect();
+    events.sort_unstable();
+    let mut out: Vec<Range> = Vec::new();
+    let mut count = 0;
+    for (i, &(at, delta)) in events.iter().enumerate() {
+        count += delta;
+        let Some(&(next, _)) = events.get(i + 1) else {
+            break;
+        };
+        if next > at && count > 0 {
+            match out.last_mut() {
+                Some(last) if last.1 + 1 == at && last.2 == count => last.1 = next - 1,
+                _ => out.push((at, next - 1, count)),
+            }
+        }
+    }
+    out
 }
 
 /// What a line does to `acc`.
@@ -87,7 +172,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cond, Op, parse, run, solve};
+    use super::{Cond, Op, count_ids, parse, run, solve};
 
     const EXAMPLE: &str = "\
 acc = acc + 48 if acc < 460
@@ -111,6 +196,54 @@ acc = acc + -359
     #[test]
     fn example_finds_3545() {
         assert_eq!(solve(EXAMPLE).0, 3545);
+    }
+
+    #[test]
+    fn example_has_40_ids_for_2026() {
+        assert_eq!(solve(EXAMPLE).1, 40);
+    }
+
+    /// The 3-line walk-through: folds and a shift stack the counts.
+    const STACK: &str = "\
+acc = 10 - acc if acc > 5
+acc = acc + 3 if acc < 2
+acc = 8 - acc if acc > 4";
+
+    #[test]
+    fn counts_match_the_walk_through() {
+        let p = program(STACK);
+        assert_eq!(count_ids(&p, 3), 5);
+        assert_eq!(count_ids(&p, 2), 4);
+        assert_eq!(count_ids(&p, 5), 0);
+    }
+
+    #[test]
+    fn counts_match_trying_every_id() {
+        // Each line moves |acc| by at most |X|. The example's |X| add up to under 23,000, so an
+        // ID farther than 30,000 from 0 ends farther than 3,545 from 0 and can't hit a target.
+        for text in [STACK, EXAMPLE] {
+            let p = program(text);
+            for target in [-7, 0, 2, 3, 4, 5, 8, 412, 2026, 3545] {
+                let tried = (-30000..30000).filter(|&id| run(&p, id) == target).count();
+                assert_eq!(count_ids(&p, target), tried as u64, "target {target}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_plain_shift_or_flip_has_one_id() {
+        assert_eq!(count_ids(&program("acc = acc + 7"), 2026), 1);
+        assert_eq!(count_ids(&program("acc = 7 - acc"), 2026), 1);
+        assert_eq!(count_ids(&[], 2026), 1);
+    }
+
+    #[test]
+    fn ids_far_out_still_count() {
+        // 5 stays put, and 10^15 + 5 moves down onto it. 10^15 + 5 itself is reached only
+        // from 2 * 10^15 + 5, since it moves away.
+        let p = program("acc = acc + -1000000000000000 if acc > 1000000000000000");
+        assert_eq!(count_ids(&p, 5), 2);
+        assert_eq!(count_ids(&p, 1000000000000005), 1);
     }
 
     #[test]
