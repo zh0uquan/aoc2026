@@ -307,6 +307,14 @@ acc = 8 - acc if acc > 4";
     }
 
     #[test]
+    fn spaces_and_windows_line_ends_around_a_line_are_ignored() {
+        assert_eq!(
+            parse("  acc = acc + 2 if acc > 1\r"),
+            (Op::Add(2), Cond::Above(1))
+        );
+    }
+
+    #[test]
     #[should_panic(expected = "acc overflows i64")]
     fn overflow_is_rejected() {
         run(&program("acc = acc + 9223372036854775807"), 1);
