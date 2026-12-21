@@ -15,6 +15,7 @@
 | 9 | ⭐ | [Deduce with a queue, then forbid small loops](takeaways/day09.md) |
 | 10 | ⭐ | [One BFS per robot, then A* over all robots](takeaways/day10.md) |
 | 11 | ⭐ | [One pass, then count ranges of values](takeaways/day11.md) |
+| 12 | | [Shrink every block to 4 doors](takeaways/day12.md) |
 
 ## Run
 
