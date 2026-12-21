@@ -1,3 +1,10 @@
+use nom::branch::alt;
+use nom::bytes::complete::tag;
+use nom::character::complete::i64;
+use nom::combinator::{all_consuming, map, opt};
+use nom::sequence::{preceded, terminated};
+use nom::{IResult, Parser};
+
 /// The item whose location part 1 asks for.
 const ITEM: i64 = 2026;
 
@@ -136,34 +143,32 @@ fn run(program: &[Line], mut acc: i64) -> i64 {
 
 /// `acc = acc + X` or `acc = X - acc`, then optionally ` if acc < Y` or ` if acc > Y`.
 fn parse(line: &str) -> Line {
-    let text = line.trim();
-    let (op, cond) = match text.split_once(" if acc ") {
-        Some((op, cond)) => (op, Some(cond)),
-        None => (text, None),
-    };
-    parse_op(op)
-        .zip(parse_cond(cond))
-        .unwrap_or_else(|| panic!("bad line {line:?}"))
+    all_consuming((parse_op, parse_cond))
+        .parse(line.trim())
+        .map(|(_, parsed)| parsed)
+        .unwrap_or_else(|_: nom::Err<nom::error::Error<&str>>| panic!("bad line {line:?}"))
 }
 
 /// `acc = acc + X` or `acc = X - acc`.
-fn parse_op(op: &str) -> Option<Op> {
-    let rest = op.strip_prefix("acc = ")?;
-    if let Some(x) = rest.strip_prefix("acc + ") {
-        return x.parse().ok().map(Op::Add);
-    }
-    rest.strip_suffix(" - acc")?.parse().ok().map(Op::SubFrom)
+fn parse_op(s: &str) -> IResult<&str, Op> {
+    preceded(
+        tag("acc = "),
+        alt((
+            map(preceded(tag("acc + "), i64), Op::Add),
+            map(terminated(i64, tag(" - acc")), Op::SubFrom),
+        )),
+    )
+    .parse(s)
 }
 
-/// No condition, or `< Y` or `> Y` (the part after ` if acc `).
-fn parse_cond(cond: Option<&str>) -> Option<Cond> {
-    let Some(cond) = cond else {
-        return Some(Cond::Always);
-    };
-    if let Some(y) = cond.strip_prefix("< ") {
-        return y.parse().ok().map(Cond::Below);
-    }
-    cond.strip_prefix("> ")?.parse().ok().map(Cond::Above)
+/// Nothing, or ` if acc < Y` or ` if acc > Y`.
+fn parse_cond(s: &str) -> IResult<&str, Cond> {
+    let below = map(preceded(tag("< "), i64), Cond::Below);
+    let above = map(preceded(tag("> "), i64), Cond::Above);
+    map(opt(preceded(tag(" if acc "), alt((below, above)))), |c| {
+        c.unwrap_or(Cond::Always)
+    })
+    .parse(s)
 }
 
 fn main() {
