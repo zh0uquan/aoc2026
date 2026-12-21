@@ -8,6 +8,9 @@ const DIRS: [(isize, isize); 4] = [(-1, 0), (1, 0), (0, -1), (0, 1)];
 type Grid = Vec<Vec<u8>>;
 /// Door-to-door steps inside one room: [from][to], `None` when no path.
 type Table = [[Option<u64>; 4]; 4];
+/// A search state: row, column and the door of the room you are at.
+type State = (usize, usize, usize);
+type Queue = BinaryHeap<Reverse<(u64, State)>>;
 
 /// One room's recursive map and mundane wall map.
 #[derive(Clone, Debug)]
@@ -29,6 +32,30 @@ fn solve(input: &str) -> (u64, u64) {
 /// separate the pieces. Both grids must be the same odd square size, and every recursive
 /// name must be defined somewhere in the input.
 fn parse(input: &str) -> Rooms {
+    let mut rooms = Rooms::new();
+    let mut side = None;
+    for (name, lines) in group_lines(input) {
+        let room = parse_room(name, &lines);
+        let n = room.recursive.len();
+        assert!(
+            side.is_none_or(|s| s == n),
+            "room {} is {n} wide, expected {}",
+            name as char,
+            side.unwrap()
+        );
+        side = Some(n);
+        assert!(
+            rooms.insert(name, room).is_none(),
+            "room {} is defined twice",
+            name as char
+        );
+    }
+    check_room_names(&rooms);
+    rooms
+}
+
+/// The diagram lines that follow each `Room "X":` header, blank lines ignored.
+fn group_lines(input: &str) -> Vec<(u8, Vec<&str>)> {
     let mut groups: Vec<(u8, Vec<&str>)> = Vec::new();
     for line in input.lines().map(str::trim).filter(|l| !l.is_empty()) {
         if line.starts_with("Room ") {
@@ -41,74 +68,56 @@ fn parse(input: &str) -> Rooms {
                 .push(line);
         }
     }
-    let mut rooms = Rooms::new();
-    let mut side = None;
-    for (name, lines) in groups {
-        let n = lines.iter().map(|l| l.len()).max().unwrap_or(0);
-        assert!(
-            n >= 3 && n % 2 == 1,
-            "room {} side must be odd and at least 3",
-            name as char
-        );
-        assert!(
-            side.is_none_or(|s| s == n),
-            "room {} is {n} wide, expected {}",
-            name as char,
-            side.unwrap()
-        );
-        side = Some(n);
+    groups
+}
+
+fn parse_room(name: u8, lines: &[&str]) -> Room {
+    let n = lines.iter().map(|l| l.len()).max().unwrap_or(0);
+    assert!(
+        n >= 3 && n % 2 == 1,
+        "room {} side must be odd and at least 3",
+        name as char
+    );
+    assert_eq!(
+        lines.len(),
+        2 * n,
+        "room {} has {} diagram rows, expected {}",
+        name as char,
+        lines.len(),
+        2 * n
+    );
+    let mut grids = [Grid::new(), Grid::new()];
+    for (i, line) in lines.iter().enumerate() {
         assert_eq!(
-            lines.len(),
-            2 * n,
-            "room {} has {} diagram rows, expected {}",
+            line.len(),
+            n,
+            "room {} row {i} has {} tiles, expected {n}",
             name as char,
-            lines.len(),
-            2 * n
+            line.len()
         );
-        let mut rec = Grid::new();
-        let mut walls = Grid::new();
-        for (i, line) in lines.iter().enumerate() {
-            let target = if i < n { &mut rec } else { &mut walls };
-            assert_eq!(
-                line.len(),
-                n,
-                "room {} row {i} has {} tiles, expected {n}",
-                name as char,
-                line.len()
-            );
-            target.push(line.as_bytes().to_vec());
-        }
-        for row in &walls {
-            if let Some(c) = row.iter().position(|&t| t != b'#' && t != b'.') {
-                panic!(
-                    "bad tile '{}' in mundane room {}",
-                    row[c] as char, name as char
-                );
-            }
-        }
-        check_doors(name, &walls);
-        assert!(
-            rooms
-                .insert(
-                    name,
-                    Room {
-                        recursive: rec,
-                        mundane: walls
-                    }
-                )
-                .is_none(),
-            "room {} is defined twice",
-            name as char
-        );
+        grids[usize::from(i >= n)].push(line.as_bytes().to_vec());
     }
-    for (&name, room) in &rooms {
+    let [recursive, mundane] = grids;
+    for row in &mundane {
+        if let Some(c) = row.iter().position(|&t| t != b'#' && t != b'.') {
+            panic!(
+                "bad tile '{}' in mundane room {}",
+                row[c] as char, name as char
+            );
+        }
+    }
+    check_doors(name, &mundane);
+    Room { recursive, mundane }
+}
+
+fn check_room_names(rooms: &Rooms) {
+    for (&name, room) in rooms {
         for row in &room.recursive {
             if let Some(&c) = row.iter().find(|&&c| !rooms.contains_key(&c)) {
                 panic!("room {} names unknown room '{}'", name as char, c as char);
             }
         }
     }
-    rooms
 }
 
 fn parse_header(line: &str) -> u8 {
@@ -219,25 +228,34 @@ fn walk(
             .unwrap_or_else(|| panic!("no table for room {}", cells[r][c] as char));
         for (q, &w) in table[p].iter().enumerate() {
             if let Some(w) = w {
-                let nd = d.checked_add(w).expect("path length overflows u64");
-                if best[(r * n + c) * 4 + q].is_none_or(|old| nd < old) {
-                    best[(r * n + c) * 4 + q] = Some(nd);
-                    queue.push(Reverse((nd, (r, c, q))));
-                }
+                offer(n, &mut best, &mut queue, (r, c, q), d, w);
             }
         }
         let (dr, dc) = DIRS[p];
         let (nr, nc) = (r.wrapping_add_signed(dr), c.wrapping_add_signed(dc));
         if nr < n && nc < n {
-            let nd = d.checked_add(1).expect("path length overflows u64");
-            let state = (nr * n + nc) * 4 + (p ^ 1);
-            if best[state].is_none_or(|old| nd < old) {
-                best[state] = Some(nd);
-                queue.push(Reverse((nd, (nr, nc, p ^ 1))));
-            }
+            offer(n, &mut best, &mut queue, (nr, nc, p ^ 1), d, 1);
         }
     }
     best
+}
+
+/// Record `state` if reaching it in `d + step` is shorter than before.
+fn offer(
+    n: usize,
+    best: &mut [Option<u64>],
+    queue: &mut Queue,
+    state: (usize, usize, usize),
+    d: u64,
+    step: u64,
+) {
+    let (r, c, p) = state;
+    let nd = d.checked_add(step).expect("path length overflows u64");
+    let slot = &mut best[(r * n + c) * 4 + p];
+    if slot.is_none_or(|old| nd < old) {
+        *slot = Some(nd);
+        queue.push(Reverse((nd, state)));
+    }
 }
 
 /// The shortest path across `top` after `expansions` levels of blocks.
