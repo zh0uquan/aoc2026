@@ -23,7 +23,29 @@ A tiny machine has one number, `acc`. The program is a list of lines, and each l
 - **`X - acc` is not `acc - X`.** It flips the sign of acc and then shifts it. That is easy to get backwards.
 - **Numbers are big.** The input has values near 7.8 × 10¹³, so acc is an `i64`, and every add and subtract is checked. A release build would wrap silently on overflow.
 
-**Parsing.** Split on `" if acc "` to get the action and the optional condition. The action is `acc = acc + X` or `acc = X - acc`. The condition is `< Y` or `> Y`. Anything else panics and shows the line.
+**Parsing, with nom (your choice).** Each line is an action, then an optional condition. nom lets the code read like that format:
+
+```rust
+// acc = acc + X   or   acc = X - acc
+preceded(tag("acc = "), alt((
+    map(preceded(tag("acc + "), i64), Op::Add),
+    map(terminated(i64, tag(" - acc")), Op::SubFrom),
+)))
+// nothing, or  if acc < Y  or  if acc > Y
+opt(preceded(tag(" if acc "), alt((below, above))))
+```
+
+| nom piece | Meaning |
+|---|---|
+| `tag("acc = ")` | this exact text |
+| `i64` | a whole number, maybe negative |
+| `preceded(a, b)` | a then b, keep b |
+| `terminated(a, b)` | a then b, keep a |
+| `alt((a, b))` | a, or else b |
+| `opt(a)` | a, or nothing |
+| `all_consuming(a)` | a, and nothing left over |
+
+`all_consuming` matters: without it, `acc = acc + 1 if acc <` would read the action and quietly ignore the broken rest. Anything that doesn't fit panics and shows the line. With only 2 actions and 3 conditions, nom isn't shorter than splitting strings. It pays off once a format has more kinds of lines or nesting.
 
 **Cost.** One pass: O(lines). 177 lines run instantly.
 
@@ -109,7 +131,29 @@ So 5 IDs give 3. Trying every ID finds the same 5: 0, 3, 5, 7, 10.
 - **`X - acc` 不是 `acc - X`。** 它先把 acc 变号，再加上 X。这里很容易写反。
 - **数字很大。** 输入里有接近 7.8 × 10¹³ 的数，所以 acc 用 `i64`，每次加减都检查溢出。release 版本溢出时会悄悄绕回去，给出错的答案。
 
-**解析。** 先按 `" if acc "` 切开，得到操作和可有可无的条件。操作是 `acc = acc + X` 或 `acc = X - acc`，条件是 `< Y` 或 `> Y`。其他写法都会 panic，并显示那一行。
+**解析：用 nom（你的选择）。** 每一行是一个操作，后面可能跟一个条件。用 nom 写，代码读起来就像这个格式本身：
+
+```rust
+// acc = acc + X   或   acc = X - acc
+preceded(tag("acc = "), alt((
+    map(preceded(tag("acc + "), i64), Op::Add),
+    map(terminated(i64, tag(" - acc")), Op::SubFrom),
+)))
+// 没有条件，或  if acc < Y，或  if acc > Y
+opt(preceded(tag(" if acc "), alt((below, above))))
+```
+
+| nom 部件 | 意思 |
+|---|---|
+| `tag("acc = ")` | 正好是这段文字 |
+| `i64` | 一个整数，可以是负数 |
+| `preceded(a, b)` | 先 a 后 b，只留 b |
+| `terminated(a, b)` | 先 a 后 b，只留 a |
+| `alt((a, b))` | a，不行就 b |
+| `opt(a)` | a，或者什么都没有 |
+| `all_consuming(a)` | a，而且后面不能剩东西 |
+
+`all_consuming` 很重要：没有它，`acc = acc + 1 if acc <` 会读出操作，然后悄悄忽略后面坏掉的部分。不符合格式的行都会 panic，并显示那一行。这里只有 2 种操作和 3 种条件，nom 并不比切字符串短。格式里行的种类更多、或者有嵌套时，nom 才更划算。
 
 **开销。** 走一遍：O(行数)。177 行一下就跑完了。
 
