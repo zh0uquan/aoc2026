@@ -288,6 +288,7 @@ mod tests {
     use std::collections::VecDeque;
 
     const EXAMPLE: &str = include_str!("../../tests/day12_example.txt");
+    const TINY: &str = "Room \"T\":\n\nTTT\nTTT\nTTT\n\n#.#\n...\n#.#\n";
 
     fn rooms() -> Rooms {
         parse(EXAMPLE)
@@ -343,6 +344,24 @@ mod tests {
             }
         }
         panic!("no path")
+    }
+
+    #[test]
+    fn three_by_three_rooms_are_allowed() {
+        assert_eq!(parse(TINY)[&b'T'].recursive.len(), 3);
+    }
+
+    #[test]
+    fn the_closest_right_door_wins() {
+        let rooms = parse(TINY);
+        for level in 0..=1 {
+            let map = expanded_map(&rooms, b'T', level);
+            assert_eq!(
+                shortest(&rooms, b'T', level),
+                full_bfs(&map),
+                "level {level}"
+            );
+        }
     }
 
     #[test]
